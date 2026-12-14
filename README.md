@@ -27,6 +27,14 @@ The project focuses on the following spatial components:
 - Terrain characteristics, including elevation and slope.
 - Spatial accessibility measurements and regional comparisons.
 
+### Data Sources and Pilot Implementation
+
+The project will use available geospatial datasets provided within the course, including the **Height Model of Türkiye** for terrain and elevation analysis.
+
+The **Beytepe polygon data** and **EGO bus stop data** will be used as local pilot datasets to demonstrate spatial data management and accessibility analysis at a smaller scale. EGO bus stop data will support the evaluation of transportation accessibility, while Beytepe polygons will provide a local spatial reference for pilot implementation.
+
+These datasets will support the practical implementation of the system, while the overall project design will maintain a nationwide perspective.
+
 ## Stakeholders (Actors)
 
 - **Ministry of National Education (MEB):** Uses spatial analysis results to evaluate the geographical distribution of educational facilities and support education planning.
