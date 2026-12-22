@@ -3,157 +3,114 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GMT 352 | Educational Accessibility GIS Dashboard</title>
+  <meta name="theme-color" content="#123c52" />
+  <title>Rize Education Access | GIS Dashboard</title>
+  <link rel="preconnect" href="https://unpkg.com" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="app-header">
-    <div class="header-title">
-      <h1>Educational Accessibility &amp; Regional Inequalities in Türkiye</h1>
-      <span>GMT 352 Final Project &bull; Hacettepe University Geomatics Engineering &bull; Azra Altay</span>
+  <section id="auth-screen" class="auth-screen" aria-label="Authentication" data-i18n-aria-label="authAria">
+    <div class="auth-card">
+      <div class="brand-mark" aria-hidden="true">R</div>
+      <p class="eyebrow" data-i18n="authEyebrow">RIZE • EDUCATION ACCESS</p>
+      <h1 data-i18n="authTitle">Welcome to the Rize school access dashboard</h1>
+      <p class="auth-intro" data-i18n="authIntro">Sign in to explore school locations and accessibility information.</p>
+      <div class="auth-role-switch" role="group" aria-label="Account type" data-i18n-aria-label="accountTypeAria">
+        <button type="button" class="role-choice active" data-role="teacher" data-i18n="teacher">Teacher</button>
+        <button type="button" class="role-choice" data-role="community" data-i18n="studentParent">Student / Parent</button>
+      </div>
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" data-auth-mode="login" data-i18n="login">Log in</button>
+        <button type="button" class="auth-tab" data-auth-mode="register" data-i18n="register">Create account</button>
+      </div>
+      <form id="login-form" class="auth-form">
+        <label><span data-i18n="email">Email address</span><input id="login-email" type="email" autocomplete="username" required data-i18n-placeholder="emailPlaceholder" placeholder="name@example.com" /></label>
+        <label><span data-i18n="password">Password</span><input id="login-password" type="password" autocomplete="current-password" required placeholder="••••••••" /></label>
+        <p id="teacher-hint" class="form-hint" data-i18n="teacherHint">Demo teacher: teacher@rize.edu.tr / demo123</p>
+        <button class="btn btn-primary btn-full" type="submit" data-i18n="login">Log in</button>
+      </form>
+      <form id="register-form" class="auth-form hidden">
+        <label><span data-i18n="accountType">I am a</span><select id="register-role"><option value="student" data-i18n="student">Student</option><option value="parent" data-i18n="parent">Parent</option></select></label>
+        <label><span data-i18n="schoolName">School name</span><input id="register-school" required data-i18n-placeholder="schoolPlaceholder" placeholder="Your school" /></label>
+        <label><span data-i18n="nationalId">Turkish ID number (11 digits)</span><input id="register-id" inputmode="numeric" pattern="[0-9]{11}" maxlength="11" required placeholder="00000000000" /></label>
+        <label><span data-i18n="phone">Phone number</span><input id="register-phone" type="tel" autocomplete="tel" required placeholder="05XX XXX XX XX" /></label>
+        <label><span data-i18n="email">Email address</span><input id="register-email" type="email" autocomplete="email" required data-i18n-placeholder="emailPlaceholder" placeholder="name@example.com" /></label>
+        <label><span data-i18n="password">Password</span><input id="register-password" type="password" minlength="6" autocomplete="new-password" required placeholder="••••••••" /></label>
+        <p class="form-hint" data-i18n="privacyHint">Demo only: account details are stored in this browser and are not sent to a server.</p>
+        <button class="btn btn-primary btn-full" type="submit" data-i18n="register">Create account</button>
+      </form>
+      <p id="auth-message" class="auth-message" role="status" aria-live="polite"></p>
     </div>
-    <div class="header-badge">UN SDG 4 &bull; EPSG:5254</div>
-  </header>
+  </section>
 
-  <main class="app-container">
-    <!-- Navigation Tabs -->
-    <nav class="nav-tabs">
-      <button class="tab-btn active" data-tab="overview">Overview</button>
-      <button class="tab-btn" data-tab="assessments">Accessibility Data</button>
-      <button class="tab-btn" data-tab="queries">PostGIS Queries</button>
-      <button class="tab-btn" data-tab="stakeholders">Stakeholders &amp; Sources</button>
-    </nav>
-
-    <!-- Tab 1: Overview -->
-    <section id="overview" class="tab-panel active">
-      <div id="kpi-container" class="kpi-grid"></div>
-
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Accessibility Classification (Sample)</h2>
-          </div>
-          <div id="chart-accessibility"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Terrain Slope Difficulty (Sample)</h2>
-          </div>
-          <div id="chart-slope"></div>
-        </div>
+  <div id="app-shell" class="app-shell hidden">
+    <header class="app-header">
+      <a class="brand" href="#overview" aria-label="Rize Education Access">
+        <span class="brand-mark brand-mark-small" aria-hidden="true">R</span>
+        <span><strong data-i18n="brandTitle">Rize Education Access</strong><small data-i18n="brandCaption">Geospatial school access explorer</small></span>
+      </a>
+      <div class="header-actions">
+        <span class="header-badge">UN SDG 4 <span aria-hidden="true">•</span> EPSG:4326</span>
+        <button id="language-toggle" class="btn btn-quiet" type="button" aria-label="Switch language" data-i18n-aria-label="switchLanguage">TR</button>
+        <span id="signed-in-user" class="signed-in-user"></span>
+        <button id="logout-button" class="btn btn-outline" type="button" data-i18n="logout">Log out</button>
       </div>
+    </header>
+    <main class="app-container">
+      <section class="page-intro">
+        <div><p class="eyebrow" data-i18n="overviewEyebrow">PROVINCE-WIDE SNAPSHOT</p><h1 data-i18n="pageTitle">Education access across Rize</h1><p data-i18n="pageIntro">Explore school locations, district context, and estimated terrain-related access barriers.</p></div>
+        <span class="data-chip"><span class="live-dot"></span><span data-i18n="dataLabel">Rize province data</span></span>
+      </section>
+      <nav class="nav-tabs" aria-label="Main navigation" data-i18n-aria-label="navAria">
+        <button class="tab-btn active" data-tab="overview" data-i18n="overviewTab">Overview</button>
+        <button class="tab-btn" data-tab="map-panel" data-i18n="mapTab">Live map</button>
+        <button class="tab-btn" data-tab="schools-panel" data-i18n="schoolsTab">Schools & access</button>
+        <button class="tab-btn" data-tab="sources-panel" data-i18n="sourcesTab">Sources & method</button>
+      </nav>
 
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title">PostGIS Database Schema Summary</h2>
+      <section id="overview" class="tab-panel active">
+        <div id="kpi-container" class="kpi-grid"></div>
+        <div class="grid-2">
+          <article class="card"><div class="card-header"><div><p class="eyebrow" data-i18n="chartEyebrow">SCHOOL SAMPLE</p><h2 class="card-title" data-i18n="riskChartTitle">Accessibility risk profile</h2></div></div><div id="chart-accessibility" class="chart"></div></article>
+          <article class="card"><div class="card-header"><div><p class="eyebrow" data-i18n="chartEyebrow">SCHOOL SAMPLE</p><h2 class="card-title" data-i18n="districtChartTitle">Schools by district (sample)</h2></div></div><div id="chart-district" class="chart"></div></article>
         </div>
-        <div class="table-wrapper">
-          <table>
-            <thead>
-              <tr>
-                <th>Table Name</th>
-                <th>Primary Key</th>
-                <th>Geometry / Type</th>
-                <th>Synthetic Records</th>
-              </tr>
-            </thead>
-            <tbody id="tables-summary-body"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
+        <article class="card data-note-card"><div class="note-icon" aria-hidden="true">i</div><div><h2 class="card-title" data-i18n="dataNoteTitle">How to read these figures</h2><p data-i18n="dataNote">Province-level school and student totals are the figures currently displayed by Rize Provincial Directorate of National Education. Map pins are a curated sample of named schools; per-school enrollment, coordinates without a published pin, terrain and risk values are estimates for demonstration—not official school statistics.</p></div></article>
+      </section>
 
-    <!-- Tab 2: Accessibility Data -->
-    <section id="assessments" class="tab-panel">
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title">Sample Accessibility Assessments</h2>
-          <div class="controls">
-            <input type="text" id="filter-search" class="input" placeholder="Search settlement or district..." />
-            <select id="filter-level" class="select">
-              <option value="ALL">All Accessibility Levels</option>
-              <option value="HighAccessibility">High Accessibility</option>
-              <option value="ModerateBarrier">Moderate Barrier</option>
-              <option value="HighInequalityRisk">High Inequality Risk</option>
-            </select>
-            <select id="filter-slope" class="select">
-              <option value="ALL">All Slope Classes</option>
-              <option value="Low">Low (&lt;10°)</option>
-              <option value="Moderate">Moderate (10°–20°)</option>
-              <option value="Steep">Steep (&gt;20°)</option>
-            </select>
-          </div>
-        </div>
-        <div class="table-wrapper">
-          <table>
-            <thead>
-              <tr>
-                <th>Settlement</th>
-                <th>District</th>
-                <th>Type</th>
-                <th>Target Pop.</th>
-                <th>Elevation</th>
-                <th>Slope</th>
-                <th>Nearest School Dist.</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody id="assessments-body"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
+      <section id="map-panel" class="tab-panel">
+        <article class="card map-card">
+          <div class="card-header map-header"><div><p class="eyebrow" data-i18n="mapEyebrow">EXPLORE THE PROVINCE</p><h2 class="card-title" data-i18n="mapTitle">Schools and estimated access risk</h2></div><div class="map-actions"><select id="school-select" class="select" aria-label="Select a school" data-i18n-aria-label="schoolSelectAria"></select><button id="route-button" class="btn btn-primary" type="button" data-i18n="routeButton">Find my location & route</button></div></div>
+          <div id="live-map" role="application" aria-label="Interactive map of schools in Rize" data-i18n-aria-label="mapAria"></div>
+          <div class="map-footer"><div class="map-legend"><span><i class="legend-dot low"></i><span data-i18n="lowRisk">Low risk</span></span><span><i class="legend-dot moderate"></i><span data-i18n="moderateRisk">Moderate barrier</span></span><span><i class="legend-dot high"></i><span data-i18n="highRisk">High inequality risk</span></span></div><p id="route-status" class="route-status" aria-live="polite" data-i18n="mapHint">Choose a school marker to see its details and select a destination for a route.</p></div>
+        </article>
+      </section>
 
-    <!-- Tab 3: PostGIS Queries -->
-    <section id="queries" class="tab-panel">
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title">Spatial &amp; Attribute SQL Queries (PostgreSQL / PostGIS)</h2>
-        </div>
-        <div id="queries-container"></div>
-      </div>
-    </section>
+      <section id="schools-panel" class="tab-panel">
+        <article class="card">
+          <div class="card-header"><div><p class="eyebrow" data-i18n="schoolEyebrow">CURATED SCHOOL SAMPLE</p><h2 class="card-title" data-i18n="schoolTableTitle">School access overview</h2></div><div class="controls"><input type="search" id="filter-search" class="input" data-i18n-placeholder="searchPlaceholder" data-i18n-aria-label="searchAria" placeholder="Search school or district…" /><select id="filter-level" class="select" aria-label="Filter by risk level" data-i18n-aria-label="riskFilterAria"><option value="ALL" data-i18n="allRiskOptions">All risk levels</option><option value="low" data-i18n="lowRisk">Low risk</option><option value="moderate" data-i18n="moderateRisk">Moderate barrier</option><option value="high" data-i18n="highRisk">High inequality risk</option></select></div></div>
+          <div class="table-wrapper"><table><thead><tr><th data-i18n="schoolHeader">School</th><th data-i18n="districtHeader">District</th><th data-i18n="levelHeader">Level</th><th data-i18n="studentsHeader">Est. students</th><th data-i18n="elevationHeader">Elevation</th><th data-i18n="slopeHeader">Slope</th><th data-i18n="riskHeader">Access status</th></tr></thead><tbody id="schools-body"></tbody></table></div>
+        </article>
+      </section>
 
-    <!-- Tab 4: Stakeholders & Sources -->
-    <section id="stakeholders" class="tab-panel">
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title">System Stakeholders (Actors)</h2>
+      <section id="sources-panel" class="tab-panel">
+        <div class="grid-2">
+          <article class="card"><p class="eyebrow" data-i18n="sourceEyebrow">TRANSPARENCY</p><h2 class="card-title section-title" data-i18n="sourcesTitle">Sources & data quality</h2><ul class="info-list">
+            <li><strong data-i18n="provinceTotalsLabel">Province totals:</strong> <a href="https://rize.meb.gov.tr/" target="_blank" rel="noopener noreferrer" data-i18n="rizeMemLink">Rize Provincial Directorate of National Education</a> — <span data-i18n="provinceTotalsDetail">displayed total: 312 institutions and 55,874 students.</span></li>
+            <li><strong data-i18n="districtTotalsLabel">District totals:</strong> <a href="https://ardesen.meb.gov.tr/" target="_blank" rel="noopener noreferrer">Ardeşen MEM</a>, <a href="https://pazar53.meb.gov.tr/" target="_blank" rel="noopener noreferrer">Pazar MEM</a>, <a href="https://camlihemsin.meb.gov.tr/" target="_blank" rel="noopener noreferrer">Çamlıhemşin MEM</a>, <span data-i18n="districtSourcesDetail">and Rize RİSTA district statistics. Reporting coverage differs between pages.</span> <a href="https://rize.meb.gov.tr/rista/ilce-okul-istatistikleri.asp" target="_blank" rel="noopener noreferrer">RİSTA</a>.</li>
+            <li><strong data-i18n="schoolNameLabel">School names:</strong> <span data-i18n="schoolNamesDetail">Official Ministry of National Education school websites (MEB K12); school links are embedded in the sample records.</span></li>
+            <li><strong data-i18n="coordinatesLabel">Coordinates:</strong> <span data-i18n="coordinatesDetail">MEB map pins where available; remaining point locations are approximate district/school-area placements, not surveyed coordinates.</span></li>
+            <li><strong data-i18n="estimatesLabel">Estimates:</strong> <span data-i18n="estimatesDetail">Individual student counts, elevation, slope and accessibility-risk classes are synthesized for this prototype. Do not interpret them as official school performance or audited access scores.</span></li>
+          </ul></article>
+          <article class="card"><p class="eyebrow" data-i18n="methodEyebrow">MAP & METHODS</p><h2 class="card-title section-title" data-i18n="methodTitle">Map layers and limitations</h2><ul class="info-list">
+            <li><strong data-i18n="streetLabel">Street map:</strong> <span data-i18n="streetDetail">OpenStreetMap contributors.</span></li><li><strong data-i18n="satelliteLabel">Satellite:</strong> <span data-i18n="satelliteDetail">Esri World Imagery.</span></li><li><strong data-i18n="routeLabel">Route:</strong> <span data-i18n="routeDetail">Straight-line distance only; it is not a road-network route or travel-time estimate.</span></li><li><strong data-i18n="locationLabel">Location:</strong> <span data-i18n="locationDetail">Browser geolocation requires permission and a secure context; fallback is central Rize.</span></li><li><strong data-i18n="authDataLabel">Demo accounts:</strong> <span data-i18n="authDataDetail">Stored locally in this browser only. This prototype does not provide production authentication or secure password storage.</span></li>
+          </ul></article>
         </div>
-        <div class="table-wrapper">
-          <table>
-            <thead>
-              <tr>
-                <th>Stakeholder</th>
-                <th>Role</th>
-                <th>How They Use the System</th>
-              </tr>
-            </thead>
-            <tbody id="stakeholders-body"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title">Real-Life Geospatial Data Sources</h2>
-        </div>
-        <ul class="info-list">
-          <li><strong>Administrative Boundaries:</strong> HDX (Humanitarian Data Exchange) – Türkiye Administrative Boundaries (Level 0–2, GeoJSON)</li>
-          <li><strong>Transportation Network:</strong> OpenStreetMap (OSM) – Highway layers extracted via QuickOSM plugin for pilot region (Rize / Ardeşen)</li>
-          <li><strong>Elevation &amp; Slope (DEM):</strong> Copernicus Global Digital Elevation Model (COP30, 30m) via OpenTopography (GeoTIFF, reprojected to EPSG:5254)</li>
-          <li><strong>Data Format Workflow:</strong> Unified GeoPackage (.gpkg) migrated into PostgreSQL/PostGIS with GiST spatial indexing</li>
-        </ul>
-      </div>
-    </section>
-  </main>
-
-  <footer class="app-footer">
-    GMT 352 Geographical Information Systems &bull; Repository:
-    <a href="https://github.com/azraaltay/gmt352-geospatial-project" target="_blank">azraaltay/gmt352-geospatial-project</a>
-  </footer>
-
+      </section>
+    </main>
+    <footer class="app-footer"><span data-i18n="footerText">Rize Education Access • Geographical Information Systems • UN Sustainable Development Goal 4</span><a href="https://github.com/azraaltay/gmt352-geospatial-project" target="_blank" rel="noopener noreferrer">GitHub</a></footer>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="data.js"></script>
   <script src="app.js"></script>
 </body>
