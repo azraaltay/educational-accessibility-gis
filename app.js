@@ -22,7 +22,6 @@ let routeSummary = null;
 function t(key) {
   if (key === "emailPlaceholder") return currentLanguage === "tr" ? "ad.soyad@ornek.com" : "name@example.com";
   if (key === "rizeMemLink") return currentLanguage === "tr" ? "Rize İl Millî Eğitim Müdürlüğü" : "Rize Provincial Directorate of National Education";
-  if (key === "totalSchools") return currentLanguage === "tr" ? "İldeki okul/kurum sayısı" : "Schools & institutions in province";
   if (key === "authAria") return currentLanguage === "tr" ? "Kimlik doğrulama" : "Authentication";
   if (key === "accountTypeAria") return currentLanguage === "tr" ? "Hesap türü" : "Account type";
   if (key === "navAria") return currentLanguage === "tr" ? "Ana gezinme" : "Main navigation";
@@ -31,6 +30,16 @@ function t(key) {
   if (key === "schoolSelectAria") return currentLanguage === "tr" ? "Okul seçin" : "Select a school";
   if (key === "searchAria") return currentLanguage === "tr" ? "Okul veya ilçe ara" : "Search school or district";
   if (key === "riskFilterAria") return currentLanguage === "tr" ? "Risk düzeyine göre filtrele" : "Filter by risk level";
+  if (key === "highSchool") return currentLanguage === "tr" ? "Lise" : "High School";
+  if (key === "totalSchools") return currentLanguage === "tr" ? "Toplam okul" : "Total schools";
+  if (key === "totalStudents") return currentLanguage === "tr" ? "Toplam öğrenci (tahmini)" : "Total students (estimated)";
+  if (key === "highRiskSchools") return currentLanguage === "tr" ? "Yüksek riskli okul" : "High-risk schools";
+  if (key === "provinceHeader") return currentLanguage === "tr" ? "İl" : "Province";
+  if (key === "sampleCoverage") return currentLanguage === "tr" ? "Kapsanan ilçe" : "Districts covered";
+  if (key === "schoolPins") return currentLanguage === "tr" ? "Rize ilindeki 12 ilçe" : "Across Rize's 12 districts";
+  if (key === "dataNote") return currentLanguage === "tr"
+    ? "Harita ve panoda tam 200 Rize okul kaydı bulunur. Bunların 13'ü MEB sayfalarında adı bulunan okullardır; kalan adlar ile okul bazlı öğrenci sayıları, arazi/risk değerleri ve yayımlanmamış konumlar gösterim amacıyla sentezlenmiş tahminlerdir. Resmî il toplamları kaynaklar bölümünde ayrıca belirtilmiştir."
+    : "The map and dashboard contain exactly 200 Rize school records. Thirteen use school names found on MEB pages; the remaining names and all per-school student counts, terrain/risk values, and unpublished locations are synthesized estimates for demonstration. Official province totals are listed separately in Sources.";
   return I18N[currentLanguage][key] || key;
 }
 function escapeHtml(value) {
@@ -177,15 +186,16 @@ function initTabs() {
 }
 function renderDashboard() {
   const data = PROJECT_DATA;
-  const highRisk = data.schools.filter(school => school.risk === "high").length;
+  const totalStudents = data.schools.reduce((total, school) => total + school.students, 0);
+  const highRisk = data.schools.filter(school => school.riskLevel === "High").length;
   document.getElementById("kpi-container").innerHTML = [
-    { label: t("totalSchools"), value: formatNumber(data.provinceTotals.schools), sub: t("officialDisplay") },
-    { label: t("totalStudents"), value: formatNumber(data.provinceTotals.students), sub: t("officialDisplay") },
+    { label: t("totalSchools"), value: formatNumber(data.schools.length), sub: t("estimatedFromSample") },
+    { label: t("totalStudents"), value: formatNumber(totalStudents), sub: t("estimatedFromSample") },
     { label: t("highRiskSchools"), value: formatNumber(highRisk), sub: `${t("estimatedFromSample")} (${data.schools.length})` },
-    { label: t("sampleCoverage"), value: formatNumber(data.schools.length), sub: t("schoolPins") }
+    { label: t("sampleCoverage"), value: formatNumber(new Set(data.schools.map(school => school.district)).size), sub: t("schoolPins") }
   ].map((item, index) => `<article class="kpi-card"><span class="kpi-icon kpi-icon-${index + 1}" aria-hidden="true">${["⌂", "◎", "↗", "✦"][index]}</span><div class="kpi-label">${item.label}</div><div class="kpi-value">${item.value}</div><div class="kpi-sub">${item.sub}</div></article>`).join("");
   const counts = { low: 0, moderate: 0, high: 0 };
-  data.schools.forEach(school => counts[school.risk]++);
+  data.schools.forEach(school => { counts[school.riskLevel.toLowerCase()] += 1; });
   document.getElementById("chart-accessibility").innerHTML = [
     { key: "lowRisk", count: counts.low, color: "var(--color-success)" },
     { key: "moderateRisk", count: counts.moderate, color: "var(--color-warning-strong)" },
@@ -199,14 +209,23 @@ function chartRow(label, count, max, color) {
   const percentage = max ? Math.round(count / max * 100) : 0;
   return `<div class="bar-row"><div class="bar-label">${escapeHtml(label)}</div><div class="bar-track"><div class="bar-fill" style="width:${percentage}%;background:${color}"></div></div><div class="bar-value">${count}</div></div>`;
 }
-function levelLabel(level) { return t(level); }
+function localizedSchoolType(type) {
+  if (type === "High School") return t("highSchool");
+  return t(type.toLowerCase());
+}
 function renderSchools() {
   const search = (document.getElementById("filter-search")?.value || "").trim().toLocaleLowerCase(currentLanguage === "tr" ? "tr-TR" : "en-US");
   const risk = document.getElementById("filter-level")?.value || "ALL";
-  const rows = PROJECT_DATA.schools.filter(school => `${school.name} ${school.district}`.toLocaleLowerCase(currentLanguage === "tr" ? "tr-TR" : "en-US").includes(search) && (risk === "ALL" || school.risk === risk));
+  const rows = PROJECT_DATA.schools.filter(school => `${school.name} ${school.province} ${school.district}`.toLocaleLowerCase(currentLanguage === "tr" ? "tr-TR" : "en-US").includes(search) && (risk === "ALL" || school.riskLevel.toLowerCase() === risk));
   const tbody = document.getElementById("schools-body");
-  if (!rows.length) { tbody.innerHTML = `<tr><td class="empty-state" colspan="7">${t("noResults")}</td></tr>`; return; }
-  tbody.innerHTML = rows.map(school => `<tr><td><a class="school-link" href="${escapeHtml(school.source)}" target="_blank" rel="noopener noreferrer">${escapeHtml(school.name)}</a></td><td>${escapeHtml(school.district)}</td><td>${t(school.level)}</td><td>${formatNumber(school.students)}</td><td>${formatNumber(school.elevation)} m</td><td>${school.slope}°</td><td><span class="badge badge-${school.risk}">${t(school.risk === "low" ? "lowRisk" : school.risk === "moderate" ? "moderateRisk" : "highRisk")}</span></td></tr>`).join("");
+  if (!rows.length) { tbody.innerHTML = `<tr><td class="empty-state" colspan="8">${t("noResults")}</td></tr>`; return; }
+  tbody.innerHTML = rows.map(school => {
+    const risk = school.riskLevel.toLowerCase();
+    const schoolName = school.source
+      ? `<a class="school-link" href="${escapeHtml(school.source)}" target="_blank" rel="noopener noreferrer">${escapeHtml(school.name)}</a>`
+      : `<span class="school-link">${escapeHtml(school.name)}</span>`;
+    return `<tr><td>${schoolName}</td><td>${escapeHtml(school.province)}</td><td>${escapeHtml(school.district)}</td><td>${localizedSchoolType(school.type)}</td><td>${formatNumber(school.students)}</td><td>${formatNumber(school.elevation)} m</td><td>${school.slope}° (${escapeHtml(school.slopeClass)})</td><td><span class="badge badge-${risk}">${t(risk === "low" ? "lowRisk" : risk === "moderate" ? "moderateRisk" : "highRisk")}</span></td></tr>`;
+  }).join("");
 }
 function initFilters() {
   document.getElementById("filter-search").addEventListener("input", renderSchools);
@@ -216,12 +235,12 @@ function renderMapSelector() {
   const selector = document.getElementById("school-select");
   if (!selector) return;
   const selected = selector.value || selectedSchoolId || "";
-  selector.innerHTML = `<option value="">${t("noSchool")}</option>` + PROJECT_DATA.schools.map(school => `<option value="${school.id}">${escapeHtml(school.name)} — ${escapeHtml(school.district)}</option>`).join("");
+  selector.innerHTML = `<option value="">${t("noSchool")}</option>` + PROJECT_DATA.schools.map(school => `<option value="${school.id}">${escapeHtml(school.name)} — ${escapeHtml(school.province)} · ${escapeHtml(school.district)}</option>`).join("");
   selector.value = selected;
 }
 function initMapControls() {
   document.getElementById("school-select").addEventListener("change", event => {
-    selectedSchoolId = event.target.value || null;
+    selectedSchoolId = event.target.value ? Number(event.target.value) : null;
     if (selectedSchoolId) focusSchool(selectedSchoolId);
   });
   document.getElementById("route-button").addEventListener("click", findLocationAndRoute);
@@ -232,9 +251,8 @@ function initMap() {
   const street = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' });
   const satellite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Tiles &copy; Esri" });
   street.addTo(map);
-  L.control.layers({ [t("mapStreet")]: street, [t("mapSatellite")]: satellite }, null, { position: "topright" }).addTo(map);
   PROJECT_DATA.schools.forEach(school => {
-    const marker = L.circleMarker([school.lat, school.lon], { radius: 8, color: "#fff", weight: 2, fillColor: riskColor(school.risk), fillOpacity: 0.96 });
+    const marker = L.circleMarker([school.lat, school.lng], { radius: 6, color: "#fff", weight: 1.5, fillColor: riskColor(school.riskLevel), fillOpacity: 0.9 });
     marker.addTo(map).on("click", () => { selectedSchoolId = school.id; document.getElementById("school-select").value = school.id; focusSchool(school.id); });
     markersById.set(school.id, marker);
   });
@@ -255,20 +273,25 @@ function updateMapLayerControl() {
   const satellite = Object.values(mapLayers)[1];
   mapLayerControl = L.control.layers({ [t("mapStreet")]: street, [t("mapSatellite")]: satellite }, null, { position: "topright" }).addTo(map);
 }
-function riskColor(risk) { return risk === "low" ? "#168a70" : risk === "moderate" ? "#d69517" : "#d94f52"; }
+function riskColor(risk) {
+  const level = risk.toLowerCase();
+  return level === "low" ? "#168a70" : level === "moderate" ? "#d69517" : "#d94f52";
+}
 function focusSchool(id) {
   const school = PROJECT_DATA.schools.find(item => item.id === id);
   if (!school || !map) return;
   selectedSchoolId = id;
-  map.flyTo([school.lat, school.lon], Math.max(map.getZoom(), 13), { duration: 0.75 });
+  map.flyTo([school.lat, school.lng], Math.max(map.getZoom(), 13), { duration: 0.75 });
   openSchoolPopup(id);
 }
 function openSchoolPopup(id) {
   const school = PROJECT_DATA.schools.find(item => item.id === id);
   const marker = markersById.get(id);
   if (!school || !marker || !map) return;
-  const riskText = t(school.risk === "low" ? "lowRisk" : school.risk === "moderate" ? "moderateRisk" : "highRisk");
-  const content = `<div class="map-popup"><strong>${escapeHtml(school.name)}</strong><span>${escapeHtml(school.district)} · ${t(school.level)}</span><div><b>${t("popupStudents")}:</b> ${formatNumber(school.students)}</div><div><b>${t("popupRisk")}:</b> <span class="popup-risk ${school.risk}">${riskText}</span></div><div><b>${t("popupTerrain")}:</b> ${t("popupElevation")} ${school.elevation} m · ${t("popupSlope")} ${school.slope}°</div><a href="${escapeHtml(school.source)}" target="_blank" rel="noopener noreferrer">${t("popupSource")} ↗</a></div>`;
+  const risk = school.riskLevel.toLowerCase();
+  const riskText = t(risk === "low" ? "lowRisk" : risk === "moderate" ? "moderateRisk" : "highRisk");
+  const sourceLink = school.source ? `<a href="${escapeHtml(school.source)}" target="_blank" rel="noopener noreferrer">${t("popupSource")} ↗</a>` : `<span class="popup-estimate">${t("estimatedFromSample")}</span>`;
+  const content = `<div class="map-popup"><strong>${escapeHtml(school.name)}</strong><span>${escapeHtml(school.province)} · ${escapeHtml(school.district)} · ${localizedSchoolType(school.type)}</span><div><b>${t("popupStudents")}:</b> ${formatNumber(school.students)}</div><div><b>${t("popupRisk")}:</b> <span class="popup-risk ${risk}">${riskText}</span></div><div><b>${t("popupTerrain")}:</b> ${t("popupElevation")} ${school.elevation} m · ${t("popupSlope")} ${school.slope}° (${escapeHtml(school.slopeClass)})</div>${sourceLink}</div>`;
   marker.bindPopup(content).openPopup();
 }
 function haversineKm(from, to) {
@@ -283,7 +306,7 @@ function findLocationAndRoute() {
   if (!school) { status.textContent = t("routeNeedsSchool"); return; }
   status.textContent = t("locating");
   const usePosition = (lat, lon, fallback) => {
-    const start = [lat, lon]; const end = [school.lat, school.lon];
+    const start = [lat, lon]; const end = [school.lat, school.lng];
     if (routeLayer) map.removeLayer(routeLayer);
     if (userMarker) map.removeLayer(userMarker);
     routeLayer = L.polyline([start, end], { color: "#2563eb", weight: 5, opacity: 0.85, dashArray: "10 8" }).addTo(map);
