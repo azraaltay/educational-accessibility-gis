@@ -22,7 +22,7 @@
       </div>
       <div class="auth-tabs" role="tablist">
         <button type="button" class="auth-tab active" data-auth-mode="login" data-i18n="login">Log in</button>
-        <button type="button" class="auth-tab" data-auth-mode="register" data-i18n="register">Create account</button>
+        <button type="button" class="auth-tab hidden" data-auth-mode="register" data-i18n="register" disabled aria-hidden="true">Create account</button>
       </div>
       <form id="login-form" class="auth-form">
         <label><span data-i18n="email">Email address</span><input id="login-email" type="email" autocomplete="username" required data-i18n-placeholder="emailPlaceholder" placeholder="name@example.com" /></label>
@@ -46,9 +46,9 @@
 
   <div id="app-shell" class="app-shell hidden">
     <header class="app-header">
-      <a class="brand" href="#overview" aria-label="Rize Education Access">
+      <a class="brand" href="#map-panel" aria-label="Rize Education Access">
         <span class="brand-mark brand-mark-small" aria-hidden="true">R</span>
-        <span><strong data-i18n="brandTitle">Rize Education Access</strong><small data-i18n="brandCaption">Geospatial school access explorer</small></span>
+        <span><strong data-i18n="brandTitle">Rize Education Access</strong></span>
       </a>
       <div class="header-actions">
         <span class="header-badge">UN SDG 4 <span aria-hidden="true">•</span> EPSG:4326</span>
@@ -63,13 +63,13 @@
         <span class="data-chip"><span class="live-dot"></span><span data-i18n="dataLabel">Rize province data</span></span>
       </section>
       <nav class="nav-tabs" aria-label="Main navigation" data-i18n-aria-label="navAria">
-        <button class="tab-btn active" data-tab="overview" data-i18n="overviewTab">Overview</button>
-        <button class="tab-btn" data-tab="map-panel" data-i18n="mapTab">Live map</button>
+        <button class="tab-btn" data-tab="overview" data-i18n="overviewTab">Overview</button>
+        <button class="tab-btn active" data-tab="map-panel" data-i18n="mapTab">Live map</button>
         <button class="tab-btn" data-tab="schools-panel" data-i18n="schoolsTab">Schools & access</button>
         <button class="tab-btn" data-tab="sources-panel" data-i18n="sourcesTab">Sources & method</button>
       </nav>
 
-      <section id="overview" class="tab-panel active">
+      <section id="overview" class="tab-panel">
         <div id="kpi-container" class="kpi-grid"></div>
         <div class="grid-2">
           <article class="card"><div class="card-header"><div><p class="eyebrow" data-i18n="chartEyebrow">SCHOOL SAMPLE</p><h2 class="card-title" data-i18n="riskChartTitle">Accessibility risk profile</h2></div></div><div id="chart-accessibility" class="chart"></div></article>
@@ -78,7 +78,7 @@
         <article class="card data-note-card"><div class="note-icon" aria-hidden="true">i</div><div><h2 class="card-title" data-i18n="dataNoteTitle">How to read these figures</h2><p data-i18n="dataNote">Province-level school and student totals are the figures currently displayed by Rize Provincial Directorate of National Education. Map pins are a curated sample of named schools; per-school enrollment, coordinates without a published pin, terrain and risk values are estimates for demonstration—not official school statistics.</p></div></article>
       </section>
 
-      <section id="map-panel" class="tab-panel">
+      <section id="map-panel" class="tab-panel active">
         <article class="card map-card">
           <div class="card-header map-header"><div><p class="eyebrow" data-i18n="mapEyebrow">EXPLORE THE PROVINCE</p><h2 class="card-title" data-i18n="mapTitle">Schools and estimated access risk</h2></div><div class="map-actions"><select id="school-select" class="select" aria-label="Select a school" data-i18n-aria-label="schoolSelectAria"></select><button id="route-button" class="btn btn-primary" type="button" data-i18n="routeButton">Find my location & route</button></div></div>
           <div id="live-map" role="application" aria-label="Interactive map of schools in Rize" data-i18n-aria-label="mapAria"></div>

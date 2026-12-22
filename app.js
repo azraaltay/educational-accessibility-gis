@@ -72,13 +72,14 @@ function initAuthentication() {
     selectedRole = button.dataset.role;
     document.querySelectorAll(".role-choice").forEach(item => item.classList.toggle("active", item === button));
     document.getElementById("teacher-hint").classList.toggle("hidden", selectedRole !== "teacher");
-    document.querySelector('[data-auth-mode="register"]').classList.toggle("hidden", selectedRole === "teacher");
+    updateRegistrationAccess();
     if (selectedRole === "teacher" && selectedAuthMode === "register") setAuthMode("login");
     showAuthMessage("");
   }));
   document.querySelectorAll(".auth-tab").forEach(button => button.addEventListener("click", () => setAuthMode(button.dataset.authMode)));
   document.getElementById("login-form").addEventListener("submit", handleLogin);
   document.getElementById("register-form").addEventListener("submit", handleRegister);
+  updateRegistrationAccess();
   document.getElementById("logout-button").addEventListener("click", () => {
     localStorage.removeItem("rize-session");
     document.getElementById("app-shell").classList.add("hidden");
@@ -86,6 +87,17 @@ function initAuthentication() {
     document.getElementById("login-form").reset();
     showAuthMessage("");
   });
+}
+
+function updateRegistrationAccess() {
+  const teacherSelected = selectedRole === "teacher";
+  const registerTab = document.querySelector('[data-auth-mode="register"]');
+  const registerForm = document.getElementById("register-form");
+  registerTab.classList.toggle("hidden", teacherSelected);
+  registerTab.disabled = teacherSelected;
+  registerTab.setAttribute("aria-hidden", String(teacherSelected));
+  registerForm.classList.toggle("hidden", teacherSelected || selectedAuthMode !== "register");
+  registerForm.querySelectorAll("input, select, button").forEach(control => { control.disabled = teacherSelected; });
 }
 
 function setAuthMode(mode) {
@@ -142,7 +154,10 @@ function showApplication(session) {
   const roleName = session.role === "teacher" ? t("teacher") : session.role === "parent" ? t("roleParent") : t("roleStudent");
   document.getElementById("signed-in-user").textContent = `${session.name || session.email} · ${roleName}`;
   renderDashboard(); renderSchools(); renderMapSelector();
-  if (!map) initMap(); else setTimeout(() => map.invalidateSize(), 80);
+  if (!map) initMap();
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (map) map.invalidateSize({ pan: false });
+  }));
 }
 function initLanguageSwitch() {
   document.getElementById("language-toggle").addEventListener("click", () => {
@@ -226,7 +241,13 @@ function initMap() {
   mapLayers = { [t("mapStreet")]: street, [t("mapSatellite")]: satellite };
   updateMapLayerControl();
   const markerGroup = L.featureGroup([...markersById.values()]);
-  map.fitBounds(markerGroup.getBounds().pad(0.13));
+  const schoolBounds = markerGroup.getBounds().pad(0.13);
+  map.fitBounds(schoolBounds);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (!map) return;
+    map.invalidateSize({ pan: false });
+    map.fitBounds(schoolBounds, { animate: false });
+  }));
 }
 function updateMapLayerControl() {
   if (mapLayerControl) map.removeControl(mapLayerControl);
