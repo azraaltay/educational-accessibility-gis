@@ -2,6 +2,7 @@
 
  
 **Repository:** [azraaltay/gmt352-geospatial-project](https://github.com/azraaltay/gmt352-geospatial-project)
+**Page:** [https://azraaltay.github.io/educational-accessibility-gis/]
 
 ---
 
