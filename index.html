@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GMT 352 | Educational Accessibility GIS Dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-title">
+      <h1>Educational Accessibility &amp; Regional Inequalities in Türkiye</h1>
+      <span>GMT 352 Final Project &bull; Hacettepe University Geomatics Engineering &bull; Azra Altay</span>
+    </div>
+    <div class="header-badge">UN SDG 4 &bull; EPSG:5254</div>
+  </header>
+
+  <main class="app-container">
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs">
+      <button class="tab-btn active" data-tab="overview">Overview</button>
+      <button class="tab-btn" data-tab="assessments">Accessibility Data</button>
+      <button class="tab-btn" data-tab="queries">PostGIS Queries</button>
+      <button class="tab-btn" data-tab="stakeholders">Stakeholders &amp; Sources</button>
+    </nav>
+
+    <!-- Tab 1: Overview -->
+    <section id="overview" class="tab-panel active">
+      <div id="kpi-container" class="kpi-grid"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Accessibility Classification (Sample)</h2>
+          </div>
+          <div id="chart-accessibility"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Terrain Slope Difficulty (Sample)</h2>
+          </div>
+          <div id="chart-slope"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">PostGIS Database Schema Summary</h2>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Table Name</th>
+                <th>Primary Key</th>
+                <th>Geometry / Type</th>
+                <th>Synthetic Records</th>
+              </tr>
+            </thead>
+            <tbody id="tables-summary-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Accessibility Data -->
+    <section id="assessments" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Sample Accessibility Assessments</h2>
+          <div class="controls">
+            <input type="text" id="filter-search" class="input" placeholder="Search settlement or district..." />
+            <select id="filter-level" class="select">
+              <option value="ALL">All Accessibility Levels</option>
+              <option value="HighAccessibility">High Accessibility</option>
+              <option value="ModerateBarrier">Moderate Barrier</option>
+              <option value="HighInequalityRisk">High Inequality Risk</option>
+            </select>
+            <select id="filter-slope" class="select">
+              <option value="ALL">All Slope Classes</option>
+              <option value="Low">Low (&lt;10°)</option>
+              <option value="Moderate">Moderate (10°–20°)</option>
+              <option value="Steep">Steep (&gt;20°)</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Settlement</th>
+                <th>District</th>
+                <th>Type</th>
+                <th>Target Pop.</th>
+                <th>Elevation</th>
+                <th>Slope</th>
+                <th>Nearest School Dist.</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="assessments-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: PostGIS Queries -->
+    <section id="queries" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Spatial &amp; Attribute SQL Queries (PostgreSQL / PostGIS)</h2>
+        </div>
+        <div id="queries-container"></div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Stakeholders & Sources -->
+    <section id="stakeholders" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">System Stakeholders (Actors)</h2>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Stakeholder</th>
+                <th>Role</th>
+                <th>How They Use the System</th>
+              </tr>
+            </thead>
+            <tbody id="stakeholders-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Real-Life Geospatial Data Sources</h2>
+        </div>
+        <ul class="info-list">
+          <li><strong>Administrative Boundaries:</strong> HDX (Humanitarian Data Exchange) – Türkiye Administrative Boundaries (Level 0–2, GeoJSON)</li>
+          <li><strong>Transportation Network:</strong> OpenStreetMap (OSM) – Highway layers extracted via QuickOSM plugin for pilot region (Rize / Ardeşen)</li>
+          <li><strong>Elevation &amp; Slope (DEM):</strong> Copernicus Global Digital Elevation Model (COP30, 30m) via OpenTopography (GeoTIFF, reprojected to EPSG:5254)</li>
+          <li><strong>Data Format Workflow:</strong> Unified GeoPackage (.gpkg) migrated into PostgreSQL/PostGIS with GiST spatial indexing</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    GMT 352 Geographical Information Systems &bull; Repository:
+    <a href="https://github.com/azraaltay/gmt352-geospatial-project" target="_blank">azraaltay/gmt352-geospatial-project</a>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
